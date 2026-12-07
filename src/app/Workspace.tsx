@@ -1,15 +1,71 @@
-import { ChevronRight, Leaf, Pause, Play } from 'lucide-react';
-import { SoilMap } from '../features/soil';
-import { GrowthPanel } from '../features/growth';
-import { TransportPanel } from '../features/transport';
-import { HazardPanel } from '../features/hazards';
-import { SurvivalPanel, Journal } from '../features/survival';
-import { useGame } from './useGame';
+import { Download, Leaf, RotateCcw, ShieldCheck } from 'lucide-react';
+import { useAssessment } from './useAssessment';
+import { NetworkMap } from '../features/map/NetworkMap';
+import { InventoryPanel } from '../features/ledger/InventoryPanel';
+import { AcidityPanel, ObservationPanel } from '../features/environment/EnvironmentPanels';
+import { SafeRangePanel } from '../features/range/SafeRangePanel';
+import { StrategyCompare } from '../features/strategy/StrategyCompare';
+import { ProvenanceJournal } from '../features/journal/ProvenanceJournal';
+import { exportAssessment } from '../model/archive';
+
 export function Workspace() {
-  const g=useGame();
-  return <main className="workspace"><header className="masthead"><div className="wordmark"><Leaf size={33}/><div><h1>菌径</h1><p>地下寻路游戏</p></div></div><div className="turn"><span>生长周期</span><strong>{String(g.state.day).padStart(2,'0')}</strong><small>轮</small></div></header>
-    <div className="layout"><div className="earth-column"><SoilMap state={g.state} tool={g.tool} act={g.click}/><div className="time-controls"><p>生长消耗储粮，食物需要沿菌网逐段送回。</p><div><button onClick={g.toggle} disabled={g.state.outcome!=='playing'}>{g.running?<Pause size={16}/>:<Play size={16}/>} {g.running?'暂停':'连续生长'}</button><button onClick={g.step} disabled={g.state.outcome!=='playing'}>推进一轮<ChevronRight size={17}/></button></div></div><Journal state={g.state}/></div>
-      <aside><GrowthPanel state={g.state} tool={g.tool} setTool={g.setTool} notice={g.notice}/><TransportPanel state={g.state}/><HazardPanel state={g.state}/><SurvivalPanel state={g.state} reset={g.reset}/></aside>
-    </div><footer className="page-footer">菌丝连接的是食物，也是下一轮的生存机会。<span>点击已有节点切换生长起点</span></footer>
-  </main>;
+  const api = useAssessment();
+  const { scenario, runs, reset } = api;
+
+  return (
+    <main className="workspace">
+      <header className="masthead">
+        <div className="wordmark">
+          <Leaf size={34} />
+          <div>
+            <h1>菌径 · 支路活化评估</h1>
+            <p>废弃菌丝金属污染 · 脱附 / 络合置换 / 三方案回流决策与溯源</p>
+          </div>
+        </div>
+        <div className="masthead-actions">
+          <div className="masthead-badge">
+            <ShieldCheck size={15} />
+            <span>基线卡口读数 甲 {scenario.readings.A.toFixed(2)} / 乙 {scenario.readings.B.toFixed(2)} mg/L</span>
+          </div>
+          <button className="header-btn" onClick={() => exportAssessment(scenario, runs)}>
+            <Download size={15} />导出评估档案
+          </button>
+          <button className="header-btn header-btn-ghost" onClick={reset}>
+            <RotateCcw size={15} />重置示例
+          </button>
+        </div>
+      </header>
+
+      <div className="layout">
+        <div className="earth-column">
+          <NetworkMap api={api} />
+          <StrategyCompare api={api} />
+          <ProvenanceJournal api={api} />
+        </div>
+
+        <aside className="side-column">
+          <InventoryPanel api={api} />
+          <AcidityPanel api={api} />
+          <ObservationPanel api={api} />
+          <SafeRangePanel api={api} />
+          <section className="panel label-discipline">
+            <header className="panel-title"><h2>标签纪律</h2><span>结论边界</span></header>
+            <div className="panel-body">
+              <ul>
+                <li>当前水样读数低，只说明卡口瞬时水相污染低，<b>不得对整条支路签发永久清洁标签</b>。</li>
+                <li>安全回流范围按「台账总量 + 亲和性 + 酸度情景 + 方案 + 证据等级」逐段计算，随输入变化即时重算。</li>
+                <li>证据缺失节点只给「证据不足」标记；保守上界假设会明确标注，不与实测记录混同。</li>
+                <li>导出的 JSON 档案包含全部事件与来源编号，可追到污染原始节点及触发再进入菌网的活化轮次。</li>
+              </ul>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <footer className="page-footer">
+        <span>菌丝连接的不只是食物，也可能是旧污染回流的通道。</span>
+        <span>菌径评估台 · 情景推演结果仅供现场决策辅助，取样核验后再执行活化</span>
+      </footer>
+    </main>
+  );
 }
